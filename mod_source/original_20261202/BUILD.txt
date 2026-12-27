@@ -1,0 +1,49 @@
+原始版本（仅鼠标灵敏度）源码 — 2026-12-02 重建
+====================================================
+
+来源
+----
+2026-12-02 那次会话（session-e42edc89）的本地会话记录里完整保存了
+每一次 write / edit / pwsh 修改。本目录是按时间顺序把这些操作全部
+回放后得到的最终状态（只回放到 12/2 那一版，不含后来 12/16 的
+窗口大小/滚动条重写）。
+
+文件
+----
+pvzopt.cpp        主 DLL 源码（灵敏度滑块 + 数字框 + 透明浮层）
+hookstub.S        两个 hook 桩（Draw / Resize），incbin 嵌入下面的素材
+bass.def          代理 DLL 的导出转发（95 个 BASS_xxx）
+app.rc            版本资源
+pvsens.cpp        最初的单文件原型（02:00 前后写的，后来拆成 pvzopt.cpp）
+embedded\         由 genfont*.ps1 从游戏目录 PvZ_Tools 的数据生成：
+                    fontdata.h / fontdata15.h      字形度量表
+                    font_strip.bin / font15_strip.bin  字体图集
+                    slot.bin / knob.bin            滑条槽和旋钮贴图
+genfont.ps1       生成 18px 字体素材（读 PvZ_Tools\63063904\data）
+genfont15.ps1     生成 15px 字体素材
+tools_*           当时用的探测/自测脚本（可选）
+
+构建
+----
+需要 i686 版 MinGW-w64 工具链（MSYS2 mingw32 的 gcc/g++）。
+
+  cd 本目录
+  gcc -c hookstub.S -o hookstub.o
+  g++ -c -O2 -std=c++17 pvzopt.cpp -o pvzopt.o
+  g++ -shared -o bass.dll pvzopt.o hookstub.o bass.def ^
+      -lgdiplus -luser32 -lgdi32 -static -static-libgcc -static-libstdc++
+
+素材已在 embedded\ 里，不需要重新生成。若要重新生成：
+  powershell -ExecutionPolicy Bypass -File genfont.ps1
+  powershell -ExecutionPolicy Bypass -File genfont15.ps1
+（脚本里的输出目录已指向本目录的 embedded\；输入目录指向
+  PvZ_Tools_v2.6.0\63063904\data。）
+
+说明
+----
+- 重建后用上面的命令能完整编译链接通过，函数清单与原版 DLL
+  （backup\bass_mod_working_20261202.dll，1,064,388 字节）一致。
+- 原版 DLL 带 DWARF 调试段、重建时工具链小版本略有不同，
+  所以产物大小/哈希不会和原版完全相同，属正常。
+- 本目录的代码是 12/2 的“只有灵敏度”版本；带窗口大小下拉和
+  滚动条的版本在上一级目录（pvzopt.cpp / hookstub.S）。

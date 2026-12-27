@@ -1,0 +1,74 @@
+AGENTS-LOCAL.md
+.local/
+/CHANGELOG.md
+/.venv
+/.out/
+/.tmp/
+/scripts/__pycache__/
+
+# VS Code 及兼容编辑器
+.vscode/
+.vscode-test/
+*.code-workspace
+.history/
+
+# JetBrains（IntelliJ IDEA、CLion、PyCharm 等）
+.idea/
+.fleet/
+*.iml
+*.ipr
+*.iws
+cmake-build-*/
+
+# Visual Studio、Qt Creator 与 CMake 的本机配置
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+CMakeUserPresets.json
+compile_commands.json
+
+# Eclipse、NetBeans 及其他编辑器
+.settings/
+.classpath
+.project
+.cproject
+.pydevproject
+**/nbproject/private/
+.zed/
+*.sublime-workspace
+*.swp
+*.swo
+
+# 历史快照中的运行文件、发布包和本机验证记录
+/mod_source/**/*.dll
+/mod_source/**/*.exe
+/mod_source/**/*.exe.original
+/mod_source/**/*.pak
+/mod_source/**/*.zip
+/mod_source/**/*.log
+/mod_source/**/screenshots/
+
+# LeafVZ 3.1.2-alpha
+/Plants_Vs_Zombies_V1.0.0.1051_EN/
+/LeafVZ-delivery-*/
+/pvz_bot/
+/mod_source/build/
+/mod_source/embedded/*.mp3
+/mod_source/embedded/*.ttf
+/build/
+**/userdata/
+*.log
+*.o
+*.pyc
+__pycache__/
+*.zip
+*.bundle
+*.dll
+*.exe
+*.pak
+.env
+.env.*

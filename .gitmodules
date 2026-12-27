@@ -1,0 +1,3 @@
+[submodule "stabledecompile"]
+	path = .third-party/stabledecompile
+	url = https://github.com/InLiothixi/stabledecompile.git
