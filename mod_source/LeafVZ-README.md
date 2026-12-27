@@ -1,4 +1,4 @@
-> 本文是 2.2.0-alpha 的历史手册。3.1.2-alpha 请阅读[快捷指南](../.docs/QUICK_START.txt)和[版本说明](../.docs/version/3.1.2-alpha.md)。
+> 本文是 2.2.0-alpha 的历史手册。3.2.0-alpha 请阅读[快捷指南](../.docs/QUICK_START.txt)和[版本说明](../.docs/version/3.2.0-alpha.md)。
 
 # LeafVZ
 

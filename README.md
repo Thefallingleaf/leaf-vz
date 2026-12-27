@@ -2,13 +2,15 @@
 
 LeafVZ 是基于《植物大战僵尸》英文版 1.0.0.1051 的双语模组。通关后可以挑战随机场地的冒险 6-x，或在 11 个新增无尽场地中练习阵型、保存进度。
 
-## 下载 3.1.2-alpha
+本版新增 20 项成就。点击主菜单左下角石座打开双语成就页。资源已并入主包，无需安装年度版。
 
-1. 打开仓库的 **Releases → 3.1.2-alpha**，在 **Assets** 中下载 `LeafVZ-3.1.2-alpha-Windows.zip`。GitHub 自动生成的 `Source code` 只含源码。
-2. 关闭游戏，备份已有存档。完整解压到新文件夹，双击 `PlantsVsZombies.exe`。主菜单墓碑应显示 `LeafVZ 3.1.2-alpha`。
+## 下载 3.2.0-alpha
+
+1. 打开仓库的 [Releases → 3.2.0-alpha](https://github.com/Thefallingleaf/leaf-vz/releases/tag/3.2.0-alpha)，在 **Assets** 中下载 `LeafVZ-3.2.0-alpha-Windows.zip`。GitHub 自动生成的 `Source code` 只含源码。
+2. 关闭游戏，备份已有存档。完整解压到新文件夹，双击 `PlantsVsZombies.exe`。主菜单墓碑应显示 `LeafVZ 3.2.0-alpha`。
 3. 在 **OPTIONS → LANGUAGE** 选择简体中文，点击 **OK** 生效。
 
-[快速上手](.docs/QUICK_START.txt) · [本版更新和文件校验](.docs/version/3.1.2-alpha.md) · [构建说明](.docs/BUILD.md) · [脚本索引](scripts/INDEX.md)
+[快速上手](.docs/QUICK_START.txt) · [本版更新和文件校验](.docs/version/3.2.0-alpha.md) · [构建说明](.docs/BUILD.md) · [脚本索引](scripts/INDEX.md)
 
 本版为水陆反转、洪水和五个六行场地加入独立战斗配乐。想听《三重潮汐》V2，可以从隐藏关卡进入水陆反转，选好卡后开战。普通泳池仍然播放原版音乐。
 

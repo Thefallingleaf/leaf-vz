@@ -64,8 +64,8 @@ def main():
     en = args.english.resolve(strict=True)
     cn = args.cn.resolve(strict=True)
     dll = ROOT / 'mod_source/build/bass.dll'
-    if b'3.1.2-alpha' not in dll.read_bytes():
-        parser.error('Build the LeafVZ 3.1.2-alpha DLL first')
+    if b'3.2.0-alpha' not in dll.read_bytes():
+        parser.error('Build the LeafVZ 3.2.0-alpha DLL first')
     build = (ROOT / 'build').resolve()
     out = (build / args.name).resolve()
     if out.parent != build or any(p in out.parents for p in (en, cn)):

@@ -7,7 +7,9 @@
 param(
     [string]$ToolchainBin = "",
     [string]$OutDir = "",
-    [string]$SourceDir = ""
+    [string]$SourceDir = "",
+    [switch]$AchievementQA,
+    [switch]$AchievementSuite
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,7 +68,16 @@ $outDll = Join-Path $OutDir 'bass.dll'
 Push-Location -LiteralPath $src
 try {
     Write-Host '[1/3] compiling pvzopt.cpp ...'
-    & g++.exe '-c' '-O2' '-std=c++17' '-m32' 'pvzopt.cpp' '-o' $pvzoptObj
+    $defines = @()
+    if ($AchievementQA -or $AchievementSuite) {
+        if ((Split-Path -Leaf $OutDir) -notlike 'LeafVZ-live2-ach*') { throw 'Use a disposable build/LeafVZ-live2-ach* directory' }
+        $defines = @('-DLEAFVZ_QA', '-DLEAFVZ_QA_ACH')
+        if ($AchievementSuite) {
+            if ((Split-Path -Leaf $OutDir) -notmatch '^LeafVZ-live2-ach-suite(-[0-9]+)?$') { throw 'Use the dedicated achievement suite directory' }
+            $defines += '-DLEAFVZ_QA_SUITE'
+        }
+    }
+    & g++.exe '-c' '-O2' '-std=c++17' '-m32' @defines 'pvzopt.cpp' '-o' $pvzoptObj
     if ($LASTEXITCODE -ne 0) { throw "g++ pvzopt.cpp failed: $LASTEXITCODE" }
 
     Write-Host '[2/3] compiling hookstub.S (from mod_source so embedded/* resolves) ...'
@@ -115,7 +126,7 @@ try {
 
     Write-Host '[3/3] linking bass.dll ...'
     & g++.exe '-m32' '-shared' '-Wl,--image-base,0x63340000' '-o' $outDll $pvzoptObj $hookObj 'bass.def' `
-        '-lgdiplus' '-luser32' '-lgdi32' '-lshell32' '-ldxguid' '-lddraw' `
+        '-lgdiplus' '-luser32' '-lgdi32' '-lshell32' '-lshlwapi' '-ldxguid' '-lddraw' `
         '-static' '-static-libgcc' '-static-libstdc++'
     if ($LASTEXITCODE -ne 0) { throw "link failed: $LASTEXITCODE" }
 }

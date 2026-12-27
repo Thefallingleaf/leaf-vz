@@ -24,7 +24,7 @@
 #include <iterator>
 #include <imm.h>
 
-#define LEAFVZ_VERSION "3.1.2-alpha"
+#define LEAFVZ_VERSION "3.2.0-alpha"
 static constexpr DWORD kBrianne12Slot = 0x6a77f8;
 
 extern "C" {
@@ -2004,8 +2004,8 @@ static bool g_sbDrawingName = false;
 #include "yankai.h"
 #include "fontx_native.h"
 
-// Non-owning ASCII slice for the game's ImageFont. Both measurement and
-// drawing use the very same BrianneTod12 resource as the survival tiles.
+// Non-owning ASCII slice for the game's ImageFont. The version stone uses
+// BrianneTod12. The achievement labels pass their own title font.
 static ChallengeString BrianneText(const char* s, int len) {
     ChallengeString str = {};
     str.size = len;
@@ -2028,6 +2028,27 @@ static void BrianneDraw(void* font, void* g, const char* s, int len, int x, int 
     ((StockDrawFn)0x58e290)(font, g, x, y, &str, rgba, (int*)((BYTE*)g + 0x20), nullptr, nullptr);
 }
 
+// Rasterize the stock ImageFont on a temporary 1051 software surface.
+static bool NativeStoneMask(void* font,const char* label,int len,int baseline,
+                            DWORD* mask,int sw,int sh) {
+    for(int i=0;i<sw*sh;++i) mask[i]=0xff000000;
+    using namespace SelectorArt;
+    using MakeGraphics = void* (__thiscall*)(SelectorArt::Image*, void*);
+    auto storage = ((void* (__cdecl*)(size_t))0x61c130)(0xec);
+    if(!storage) return false;
+    auto canvas = ((SelectorArt::Image* (__stdcall*)(void*))0x56b910)(storage);
+    ((SetBits)kSetBits)(canvas, mask, sw, sh, 0);
+    alignas(16) BYTE gfx[0x68] = {};
+    ((MakeGraphics)0x586a30)(canvas, gfx);
+    BrianneDraw(font, gfx, label, len, 4, baseline, Color(255,255,255,255));
+    ((void (__thiscall*)(void*))0x586b10)(gfx);
+    auto bits = ((GetBits)canvas->vt[0x7c/4])(canvas);
+    if(bits) memcpy(mask, bits, sw*sh*sizeof(DWORD));
+    // Selector refresh may already hold its lifetime lock.
+    ((Destroy)kDestroy)(canvas, 1);
+    return bits!=nullptr;
+}
+
 static void InscribeStone(DWORD* pixels, int w, int h) {
     if (!pixels || w != 730 || h != 560) return;
     EnsureGdiplus();
@@ -2044,26 +2065,7 @@ static void InscribeStone(DWORD* pixels, int w, int h) {
     const int width = BrianneWidth(font, label, len);
     if (width <= 0 || width > sw-8) return;
     DWORD mask[sw*sh];
-    for (auto& pixel : mask) pixel = 0xff000000;
-    using namespace SelectorArt;
-    using Alloc = void* (__cdecl*)(size_t);
-    using CreateImage = SelectorArt::Image* (__stdcall*)(void*);
-    using MakeGraphics = void* (__thiscall*)(SelectorArt::Image*, void*);
-    using DropGraphics = void (__thiscall*)(void*);
-    auto storage = ((Alloc)0x61c130)(0xec);
-    if (!storage) return;
-    auto canvas = ((CreateImage)0x56b910)(storage);
-    ((SetBits)kSetBits)(canvas, mask, sw, sh, 0);
-    alignas(16) BYTE gfx[0x68] = {};
-    ((MakeGraphics)0x586a30)(canvas, gfx);
-    BrianneDraw(font, gfx, label, len, 4, 17, Color(255,255,255,255));
-    ((DropGraphics)0x586b10)(gfx);
-    auto bits = ((GetBits)canvas->vt[0x7c/4])(canvas);
-    if (bits) memcpy(mask, bits, sizeof mask);
-    // Refresh owns the selector lock. Destroy this unregistered temporary
-    // directly, without going through the selector's image lifetime hook.
-    ((Destroy)kDestroy)(canvas, 1);
-    if (!bits) return;
+    if(!NativeStoneMask(font,label,len,17,mask,sw,sh)) return;
     Bitmap surface(w, h, w*4, PixelFormat32bppARGB, (BYTE*)pixels);
     Graphics gr(&surface);
     gr.SetPixelOffsetMode(PixelOffsetModeHalf);
@@ -6849,7 +6851,9 @@ static int DbgPlantSkipType(int t) {
     return t == 35;                                   /* same SeedType skip as the table */
 }
 
+namespace Ach { static void notice(void*,void*); }
 extern "C" void DebugDrawOverlayC(void* g, void* board) {
+    if(g && board) Ach::notice(g,board);
     LONG flags = g_debugInfoFlags;
     if (!flags || !g || !board) return;
     if (IsBadReadPtr(g, 0x48)) return;
@@ -11093,6 +11097,13 @@ static void InstallSunFonts() {
     LOG("sun: packet cost and bank total use BrianneTod12");
 }
 
+#include "achievement_assets.h"
+#include "achievement_rules.h"
+#include "achievement_ui.h"
+#ifdef LEAFVZ_QA_SUITE
+#include "qa_achievements.h"
+#endif
+
 static DWORD WINAPI Worker(void*) {
     LOG("LeafVZ %s worker start, sens=%ld", LEAFVZ_VERSION, g_sensC);
     LOG("language: %s", LangIsZh() ? "zh-CN" : "en");
@@ -11118,6 +11129,7 @@ static DWORD WINAPI Worker(void*) {
     PatchLongSurvivalTitleSplit();
     InstallHooks();
     Adv6xInstallHooks();
+    Ach::install();
     CursorInit();
     DebugInit();
     if (g_tecPause) TecPatchBlob(1);

@@ -4,7 +4,8 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [3.1.2-alpha](version/3.1.2-alpha.md) | 当前版本变化、验证范围和 SHA256 |
+| [3.2.0-alpha](version/3.2.0-alpha.md) | 20 项成就、双语石座、单一主包和升级校验 |
+| [3.1.2-alpha](version/3.1.2-alpha.md) | 历史版本变化、验证范围和 SHA256 |
 | [快速上手](QUICK_START.txt) | 解锁、画面设置、存档和常见问题 |
 | [免安装说明](README-Windows.txt) | Windows 版使用说明 |
 | [构建说明](BUILD.md) | 工具链、字体和可选配乐 |

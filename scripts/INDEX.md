@@ -1,9 +1,12 @@
 # LeafVZ 工具脚本
 
-本页的 Python 工具使用 Python 3.10+ 标准库。3.1.2-alpha 的 DLL 构建还需要 Windows PowerShell 和 32 位 MinGW-w64。以下命令在项目根目录执行，默认产物目录为 `.out/`。
+本页的 Python 工具使用 Python 3.10+ 标准库。3.2.0-alpha 的 DLL 构建还需要 Windows PowerShell 和 32 位 MinGW-w64。以下命令在项目根目录执行，默认产物目录为 `.out/`。
 
 | 脚本 | 用途 |
 | --- | --- |
+| [pack_achievements.py](pack_achievements.py) | 从开发输入重建包含成就的主包 |
+| [stage_achievements.py](stage_achievements.py) | 创建只使用临时玩家的试玩副本 |
+| [run_achievement_suite.py](run_achievement_suite.py) | 20 项成就实机测试 |
 | [build.py](build.py) | 编译 `bass.dll`、打包 `main_el.pak` 或导入已有成品，生成 `leafvz-build.json` |
 | [deploy.py](deploy.py) | 按构建清单预览、备份和部署，校验 SHA-256 |
 | [zip_game.py](zip_game.py) | 将已部署的游戏打包为 ZIP |

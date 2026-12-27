@@ -17,7 +17,17 @@ static bool QaIsolate() {
     const_cast<char*>(folder->ptr)[0] = 0;
     folder->size = 0;
     HKEY key, child;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\LeafVZ-QA-Live2", 0, nullptr,
+#ifdef LEAFVZ_QA_SUITE
+    if (!wcsstr(path,L"\\build\\LeafVZ-live2-ach-suite") ||
+        GetFileAttributesW(L"fixture.qa")==INVALID_FILE_ATTRIBUTES) return false;
+    const wchar_t* qaKey=L"Software\\LeafVZ-QA-Suite";
+#elif defined(LEAFVZ_QA_ACH)
+    const wchar_t* qaKey=getenv("LEAFVZ_QA_USER")?
+        L"Software\\LeafVZ-QA-Ach-Test":L"Software\\LeafVZ-QA-Ach";
+#else
+    const wchar_t* qaKey=L"Software\\LeafVZ-QA-Live2";
+#endif
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, qaKey, 0, nullptr,
             REG_OPTION_VOLATILE, KEY_ALL_ACCESS, nullptr, &key, nullptr) != ERROR_SUCCESS ||
         RegCreateKeyExW(key, kRegPath, 0, nullptr, REG_OPTION_VOLATILE,
                         KEY_ALL_ACCESS, nullptr, &child, nullptr) != ERROR_SUCCESS ||
@@ -31,11 +41,30 @@ static bool QaIsolate() {
         RegSetDword(L"LeafVZLanguage", 1);
         RegSetString(L"CurUser", L"2");
     }
+#ifdef LEAFVZ_QA_ACH
+    if (auto name=_wgetenv(L"LEAFVZ_QA_USER")) RegSetString(L"CurUser",name);
+    bool wide=getenv("LEAFVZ_QA_WIDE")!=nullptr;
+    // Match the QA viewport to the forced client size even after testing 16:9.
+    RegSetDword(L"WindowRatio",wide?0:2);
+    RegSetDword(L"WindowW",wide?1280:800);
+    RegSetDword(L"WindowH",wide?720:600);
+    RegSetDword(L"Layout",wide?atoi(getenv("LEAFVZ_QA_WIDE")):0);
+    RegSetDword(L"LeafVZLanguage",getenv("LEAFVZ_QA_EN")?0:1);
+    RegSetDword(L"ScreenMode",0);
+    return true;
+#else
     return RegGetDword(L"WindowW", 0) == 1920;
+#endif
 }
 
+#ifdef LEAFVZ_QA_SUITE
+static void QaAchievements();
+#endif
 static void QaPresent() {
     if (((SelectorArt::PathString*)0x6a533c)->size) ExitProcess(127);
+#ifdef LEAFVZ_QA_SUITE
+    if (!g_closing && GetCurrentThreadId()==GetWindowThreadProcessId(g_game,nullptr)) QaAchievements();
+#endif
     // Check the stock title module before Click to Start, including the
     // configurations where MenuMusic::Update returns without a stream.
     static bool checkedTitle = false;

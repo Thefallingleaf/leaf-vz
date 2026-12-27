@@ -2,7 +2,7 @@
 
 ## 热点
 
-- 当前版本为 [3.1.2-alpha](.docs/version/3.1.2-alpha.md)。[场地配乐](.memory/场地配乐.md)记录三种泳池布局的区分。[构建说明](.docs/BUILD.md)列出依赖。
+- 当前版本为 [3.2.0-alpha](.docs/version/3.2.0-alpha.md)。[场地配乐](.memory/场地配乐.md)记录三种泳池布局的区分。[构建说明](.docs/BUILD.md)列出依赖。
 - 根目录 `CHANGELOG.md` 仅在本地记录改动。阶段归纳时按 [dreaming](.agents/skills/dreaming/SKILL.md) 整理。
 
 ## 总体目录
@@ -26,3 +26,7 @@
 - 源码快照在项目根目录的 `mod_source/`，外部工具与资源包备份分别存放在 `.local/tools/` 和 `.local/backup/`。
 - 部署只读取所选产物目录最近一次成功生成的 `leafvz-build.json`。旧快照使用单独输出目录，避免覆盖正在使用的版本。
 - 导入成品、部署、整包 ZIP 和测试都要显式传入 `--game-file-dir`。部署备份默认存放在产物目录下的 `backup/`。
+
+## 补记 · 3.2.0-alpha
+
+主包内的 `achievements\` 保存 27 个资源条目，玩家记录独立保存在 `userdata/achievements/`。升级或回退时将 DLL 与主包成对使用。见[构建与验证](.docs/BUILD.md)。

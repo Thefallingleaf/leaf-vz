@@ -968,7 +968,10 @@ _Adv6xAqeSpawnPoolSwitch:
     .globl  _DbgRenderInsertStub
 _DbgRenderInsertStub:
     cmpl    $0, _g_debugInfoFlags
+    jne     2f
+    cmpl    $0, _g_achNotice
     je      1f
+2:
     leal    (%edi,%edi,2), %eax
     movl    $60, 0x18(%esp,%eax,4)
     movl    $710000, 0x1c(%esp,%eax,4)   /* decimal 710000, as in the CE table */
@@ -1043,6 +1046,56 @@ _DbgDrawImageScaled:
     popl    %ebp
     ret
 
+/* 1051 Graphics::DrawImageF image, x, y, source rectangle */
+.globl _AchRegion
+_AchRegion:
+    movl 4(%esp),%eax
+    pushl 20(%esp)
+    pushl 20(%esp)
+    pushl 20(%esp)
+    pushl 20(%esp)
+    movl $0x5876b0,%edx
+    call *%edx
+    ret
+
+/* GOTY trophy draw offsets (12,345) instead of 1051 (10,390). */
+.globl _AchTrophy
+_AchTrophy:
+    cmpl $0,_g_achMounted
+    je 1f
+    /* The stock call has Graphics*, x, y, cel on the stack and Image*
+       in ECX. Draw the grey base before the native gold/silver cel. */
+    pushal
+    pushl 44(%esp)
+    pushl 44(%esp)
+    pushl 44(%esp)
+    call _AchPedestalUnderlay
+    addl $12,%esp
+    popal
+    flds 8(%esp)
+    pushl $2
+    fiaddl (%esp)
+    addl $4,%esp
+    fstps 8(%esp)
+    flds 12(%esp)
+    pushl $45
+    fisubl (%esp)
+    addl $4,%esp
+    fstps 12(%esp)
+1:  pushl $0x512570
+    ret
+
+/* 1073 trophy tooltip spans y=[250,475), 1051 uses [325,550).
+   Translate only this comparison, never the actual widget mouse. */
+    .globl _AchTrophyMouseY
+_AchTrophyMouseY:
+    movl 0xe4(%eax),%ecx
+    cmpl $0,_g_achMounted
+    je 1f
+    addl $75,%ecx
+1:  pushl $0x44b145
+    ret
+
 /* LeftFogColumn are called from two fog paths.  For 6-x FE return 5 (the
    Survival Fog Endless value) instead of the original Adventure level switch's
    fallthrough value; otherwise preserve all caller registers and tail-call. */
@@ -1067,6 +1120,154 @@ _Adv6xPreNewGameSwitch:
     call    _Adv6xRotateLevelMap
     popal
     pushl   $0x44f560
+    ret
+
+/* 1051 achievement events. Keep the game's original arguments, registers
+   and flags intact around C++ observers. */
+    .macro ach_observe name, reg, target
+    .globl _\name
+_\name:
+    pushfl
+    pushal
+    pushl   \reg
+    call    _\name\()C
+    addl    $4, %esp
+    popal
+    popfl
+    pushl   $\target
+    ret
+    .endm
+    ach_observe AchBegin, %eax, 0x40a550
+    ach_observe AchFrame, %esi, 0x413a70
+    /* CheckForGameEnd normally runs once per logic tick. Wait only while
+       an achievement-only page owns the completed board. */
+    .globl _AchVictory
+_AchVictory:
+    pushal
+    pushl   %eax
+    call    _AchVictoryC
+    addl    $4, %esp
+    testl   %eax, %eax
+    popal
+    jnz     1f
+    pushl   $0x4524f0
+1:  ret
+
+    /* Stock file calls return a success flag in AL. EDI holds Board*.
+       Save takes an extra caller-clean string, load takes it in EAX. */
+    .globl _AchSave, _AchLoad
+_AchSave:
+    pushl   4(%esp)
+    movl    $0x4820d0, %edx
+    call    *%edx
+    addl    $4, %esp
+    testb   %al, %al
+    je      2f
+    pushal
+    pushl   $0
+    jmp     1f
+_AchLoad:
+    movl    $0x408de0, %edx
+    call    *%edx
+    testb   %al, %al
+    je      2f
+    pushal
+    pushl   $1
+1:  pushl   %edi
+    call    _AchCheckpointC
+    addl    $8, %esp
+    popal
+2:  ret
+
+    .globl _AchPlant
+_AchPlant:
+    /* On successful AddPlant return, type and imitater are at +32/+36. */
+    pushfl
+    pushal
+    pushl   72(%esp)
+    pushl   72(%esp)
+    pushl   %ebp
+    call    _AchPlantC
+    addl    $12, %esp
+    popal
+    popfl
+    popl    %edi
+    popl    %esi
+    popl    %ebp
+    popl    %ebx
+    popl    %ecx
+    ret     $16
+
+    .globl _AchPick, _AchExpire
+_AchPick:
+    pushfl
+    pushal
+    pushl   $0
+    jmp     1f
+_AchExpire:
+    pushfl
+    pushal
+    pushl   $1
+1:  pushl   %esi
+    call    _AchCoinC
+    addl    $8, %esp
+    popal
+    popfl
+    pushl   $0x432dd0
+    ret
+
+    .globl _AchSun, _AchPickupSun
+_AchSun:
+    pushl   $0x41b966
+    jmp     1f
+_AchPickupSun:
+    pushl   $0x430a17
+1:  addl    %ecx, 0x5560(%eax)
+    pushfl
+    pushal
+    pushl   %ecx
+    pushl   %eax
+    call    _AchSunC
+    addl    $8, %esp
+    popal
+    popfl
+    ret
+
+    .globl _AchBowl
+_AchBowl:
+    addl    $1, 0x58(%edi)
+    movl    0x58(%edi), %eax
+    pushfl
+    pushal
+    pushl   %edi
+    call    _AchBowlC
+    addl    $4, %esp
+    popal
+    popfl
+    pushl   $0x462ff6
+    ret
+
+    /* Only these two paths actually damaged the target. The iteration
+       tail is also reached for misses and cannot be used for kill counts. */
+    .globl _AchBurn, _AchDamage
+_AchBurn:
+    movl    $0x532b70, %edx
+    call    *%edx
+    call    1f
+    ret
+_AchDamage:
+    pushl   4(%esp)
+    movl    $0x5317c0, %edx
+    call    *%edx
+    call    1f
+    ret     $4
+1:  pushfl
+    pushal
+    pushl   %esi
+    call    _AchHitC
+    addl    $4, %esp
+    popal
+    popfl
     ret
 
 /* Board::SurvivalSaveScore's call to GetSurvivalFlagsCompleted (0x413260).

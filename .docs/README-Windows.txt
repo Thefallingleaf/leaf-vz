@@ -4,6 +4,8 @@ LeafVZ {version}   |   Windows
 开始游戏
 将整个压缩包解压到有写入权限的新文件夹，双击 PlantsVsZombies.exe。
 请保留同目录的两个 DLL、main_el.pak 以及 font、properties 和 cursor 文件夹。
+主菜单左下角的石座可查看 20 项成就。资源随主包提供，无需安装年度版。
+升级时请同时更新 bass.dll 和 main_el.pak。备份存档时请保留 userdata 下的 achievements 文件夹。
 如果游戏已打开，请先正常保存并退出。请勿从压缩包内直接运行。
 
 语言

@@ -6,6 +6,8 @@ import re
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from pack_achievements import verified as verify_main_el
+
 ROOT = Path(__file__).resolve().parents[1]
 # Only these shared 1051 EN files may come from a local game folder.
 RUNTIME = {
@@ -54,6 +56,10 @@ def collect(version, refs, runtime):
             payload[name] = archive.read(name)
             check(payload[name] == (refs / name).read_bytes(), f"Release mismatch: {name}")
     dll = payload["bass.dll"]
+    integrated = b"ach: main_el.pak resources=" in dll
+    if integrated or tuple(map(int, version.split("-")[0].split("."))) >= (3, 2):
+        check(integrated, "DLL lacks integrated achievement support")
+        verify_main_el(payload["main_el.pak"])
     check((f"LeafVZ {version}\0").encode("ascii") in dll, "Unexpected DLL version")
     check(b"qa: lang=" not in dll and "LeafVZ-QA-Live2".encode("utf-16-le") not in dll,
           "QA DLL is not a release build")
@@ -70,8 +76,8 @@ def collect(version, refs, runtime):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="release name, e.g. 3.1.2-alpha")
-    parser.add_argument("--refs", required=True, type=Path, help="verified mod ZIP and its 14 files")
+    parser.add_argument("version", help="release name, e.g. 3.2.0-alpha")
+    parser.add_argument("--refs", required=True, type=Path, help="verified mod ZIP and matching mod files")
     parser.add_argument("--runtime", required=True, type=Path, help="local LeafVZ 1051 EN folder")
     parser.add_argument("--out", type=Path, default=ROOT / "build" / "release")
     args = parser.parse_args()
