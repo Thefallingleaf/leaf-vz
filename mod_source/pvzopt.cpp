@@ -6849,9 +6849,11 @@ static int DbgPlantSkipType(int t) {
     return t == 35;                                   /* same SeedType skip as the table */
 }
 
+#include "eclipse.h"
+
 extern "C" void DebugDrawOverlayC(void* g, void* board) {
     LONG flags = g_debugInfoFlags;
-    if (!flags || !g || !board) return;
+    if ((!flags && !g_eclipse) || !g || !board) return;
     if (IsBadReadPtr(g, 0x48)) return;
     if (IsBadReadPtr(board, 0x5580)) return;
     void* app = *(void**)((char*)board + 0x8c);
@@ -6866,6 +6868,7 @@ extern "C" void DebugDrawOverlayC(void* g, void* board) {
     void* font = SbFontPtr(0x6A7498);
     int scene = (app && !IsBadReadPtr(app, 0x800)) ? *(int*)((char*)app + 0x7fc) : 0;
 
+    if (g_eclipse) Eclipse::draw(g, (BYTE*)board);
     /* ---- show zombie health: 82x19 three-colour bar + HP text ---- */
     if (flags & DBG_ZOMBIE_HEALTH) {
         char* arr = (char*)*(void**)((char*)board + 0x90);
@@ -7679,6 +7682,8 @@ static LRESULT CALLBACK HookWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     WakeDisplay::OnMessage(h, msg, wp);
+    Eclipse::leaveIfMenu();
+    if (msg == WM_KEYDOWN && wp == VK_F8 && !(lp & 0x40000000) && Eclipse::launch()) return 0;
     if (msg == WM_MOUSELEAVE || msg == WM_KILLFOCUS || msg == WM_CAPTURECHANGED ||
         msg == WM_MOVE || msg == WM_SIZE || msg == WM_DESTROY || msg == WM_ACTIVATEAPP)
         motion.window = nullptr;
@@ -8120,6 +8125,7 @@ static void ReturnToMainMenu(void* app) {
 
 /* cdecl: called from the StartChallenge stub with (screen, seq); returns the seq to actually start */
 extern "C" int ModeNote(void* screen, int seq) {
+    Eclipse::reset();
     if (screen && !IsBadReadPtr(screen, 0x40)) {
         void* a = NULL;
         void* a1 = *(void**)((char*)screen + 0x138);
@@ -8196,6 +8202,7 @@ extern "C" int FixFlagsSeq(void* app) {
    D6E -> 76, N6E -> 77, R6E (base seq15) -> 78, M6E (base seq15) -> 79, FLE (base seq13) -> 80,
    PRE (base seq13) -> 81, MG6E (direct base seq12 / manager base seq13) -> 82 */
 extern "C" int FixSaveSeq(int seq) {
+    if (g_eclipse && seq == Eclipse::baseMode) return Eclipse::saveSlot;
     if (g_moonMode == 1 && seq == 15) return 71;
     if (g_moonMode == 2 && seq == 12) return 72;
     if (g_moonMode == 3 && seq == 11) return 73;
@@ -11120,6 +11127,7 @@ static DWORD WINAPI Worker(void*) {
     Adv6xInstallHooks();
     CursorInit();
     DebugInit();
+    Eclipse::install();
     if (g_tecPause) TecPatchBlob(1);
     for (int i = 0; i < 300; i++) {
         if (GetModuleHandleA("ddraw.dll")) break;

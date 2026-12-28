@@ -967,9 +967,11 @@ _Adv6xAqeSpawnPoolSwitch:
     .text
     .globl  _DbgRenderInsertStub
 _DbgRenderInsertStub:
+    cmpl    $0, _g_eclipse
+    jne     3f
     cmpl    $0, _g_debugInfoFlags
     je      1f
-    leal    (%edi,%edi,2), %eax
+3:  leal    (%edi,%edi,2), %eax
     movl    $60, 0x18(%esp,%eax,4)
     movl    $710000, 0x1c(%esp,%eax,4)   /* decimal 710000, as in the CE table */
     movl    $0, 0x20(%esp,%eax,4)
@@ -1103,3 +1105,137 @@ _AlmanacZombieInfoSwitch:
     jne     1f
     pushl   $0x51a040
 1:  ret
+
+/* Eclipse: only the hidden challenge enables these 1051 adapters. */
+    .text
+    .globl _EclipseChooser
+_EclipseChooser:
+    cmpl $0, _g_eclipse
+    je 1f
+    movl 0x8c(%edi), %eax
+    cmpl $37, 0x7f8(%eax)
+    jne 1f
+    xorl %eax, %eax
+    ret
+1:  pushl %esi
+    movl 0x8c(%edi), %esi
+    pushl $0x40bd37
+    ret
+
+    .globl _EclipseCanPlant
+_EclipseCanPlant:
+    cmpl $0, _g_eclipse
+    je 1f
+    pushal
+    pushl 44(%esp)       /* effective seed, after resolving imitater */
+    pushl 40(%esp)       /* board */
+    call _EclipseBlocked
+    addl $8, %esp
+    testl %eax, %eax
+    popal
+    jz 1f
+    movl $1, %eax        /* PLANTING_NOT_HERE */
+    ret $12
+1:  subl $0x18, %esp
+    pushl %ebx
+    pushl %ebp
+    pushl $0x40e025
+    ret
+
+    .globl _EclipseMouse
+_EclipseMouse:
+    cmpl $0, _g_eclipse
+    je 1f
+    pushal
+    pushl 44(%esp)
+    pushl 44(%esp)
+    pushl 44(%esp)
+    pushl %ecx
+    call _EclipseClick
+    addl $16, %esp
+    testl %eax, %eax
+    popal
+    jz 1f
+    ret $12
+1:  pushl %ebp
+    movl %esp, %ebp
+    andl $-8, %esp
+    pushl $0x411f26
+    ret
+
+    .globl _EclipseSun
+_EclipseSun:
+    cmpl $0, _g_eclipse
+    je 1f
+    pushal
+    pushl %esi
+    call _EclipseTick
+    addl $4, %esp
+    testl %eax, %eax
+    popal
+    jz 1f
+    ret
+1:  pushl $0x413a70
+    ret
+
+    .globl _EclipseWave
+_EclipseWave:
+    cmpl $0, _g_eclipse
+    je 1f
+    pushal
+    pushl %edi
+    call _EclipseFilter
+    addl $4, %esp
+    popal
+1:  pushl $0x412ee0
+    ret
+
+    .globl _EclipseSleep
+_EclipseSleep:
+    movl 4(%esp), %eax
+    pushl 8(%esp)
+    movl $0x45e860, %edx
+    call *%edx
+    ret
+
+    .globl _EclipseEmpty
+_EclipseEmpty:
+    movl 12(%esp), %eax
+    pushl $3             /* native ordinary ground placement rules */
+    pushl 12(%esp)
+    pushl 12(%esp)
+    movl $0x40e020, %edx
+    call *%edx
+    ret
+
+/* Lend the challenge its own ten slots without changing profile purchases. */
+    .globl _EclipseBank
+_EclipseBank:
+    pushl %esi
+    movl 0x8c(%edi), %esi
+    cmpl $0, _g_eclipse
+    je 1f
+    cmpl $37, 0x7f8(%esi)
+    jne 1f
+    movl $10, %eax
+    popl %esi
+    ret
+1:  pushl $0x41bee7
+    ret
+
+/* The host's completion counter belongs to Sunny Day, never to Eclipse. */
+    .globl _EclipseFinish
+_EclipseFinish:
+    cmpl $0, _g_eclipse
+    je 1f
+    cmpl $37, 0x7f8(%eax)
+    jne 1f
+    xorl %eax, %eax
+    ret
+1:  pushl %ecx
+    pushl %ebx
+    pushl %ebp
+    pushl %esi
+    movl %eax, %esi
+    pushl $0x452316
+    ret
